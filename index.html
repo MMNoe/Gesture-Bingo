@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BINGO BINGO</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f3f3f3;
+      --card-front: #dfe1f0;
+      --text: #222;
+      --border: #8f8f98;
+      --group1: #ff8a8a;
+      --group2: #7fd6a3;
+      --group3: #7fb8ff;
+      --group4: #f7c66f;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 12px;
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1280px;
+      width: 96vw;
+      margin: 0 auto;
+    }
+
+    .title {
+      font-size: clamp(32px, 4vw, 52px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .group-mode-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .group-mode-label {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .mode-btn {
+      border: 2px solid #222;
+      background: white;
+      color: #222;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: #222;
+      color: white;
+    }
+
+    .bingo-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+    }
+
+    .card {
+      perspective: 1000px;
+      height: 150px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s ease;
+      transform-style: preserve-3d;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      backface-visibility: hidden;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .card-front {
+      background: var(--card-front);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      font-size: clamp(16px, 1.8vw, 22px);
+      line-height: 1.25;
+      font-family: "Comic Sans MS", "Trebuchet MS", sans-serif;
+      position: relative;
+      transition: background 0.25s ease;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-front .text {
+      position: relative;
+      z-index: 2;
+    }
+
+    .card.group-1 .card-front { background: var(--group1); }
+    .card.group-2 .card-front { background: var(--group2); }
+    .card.group-3 .card-front { background: var(--group3); }
+    .card.group-4 .card-front { background: var(--group4); }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: white;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-back h4 {
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .group-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .group-btn {
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #222;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .group-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .group-btn.active {
+      border-color: #222;
+    }
+
+    .group-1-btn { background: var(--group1); }
+    .group-2-btn { background: var(--group2); }
+    .group-3-btn { background: var(--group3); }
+    .group-4-btn { background: var(--group4); }
+
+    .hint {
+      text-align: center;
+      font-size: 11px;
+      color: #666;
+      margin-top: auto;
+    }
+
+    .bottom-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .winner-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 18px;
+      font-weight: 700;
+      background: #222;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .winner-btn:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: white;
+      width: min(420px, 100%);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-box h2 {
+      margin-bottom: 16px;
+      font-size: 28px;
+    }
+
+    .winner-group-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .close-btn {
+      margin-top: 18px;
+      border: none;
+      background: #eee;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .winner-text {
+      font-size: 34px;
+      font-weight: 900;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    .winner-badge {
+      display: inline-block;
+      padding: 14px 20px;
+      border-radius: 16px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #222;
+      margin-top: 8px;
+    }
+
+    .confetti-wrap {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 18px;
+    }
+
+    .confetti {
+      position: absolute;
+      width: 12px;
+      height: 18px;
+      top: -20px;
+      opacity: 0.9;
+      animation: fall 2.2s linear forwards;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); }
+      100% { transform: translateY(420px) rotate(540deg); }
+    }
+
+    .bg-group-1 { background: var(--group1); }
+    .bg-group-2 { background: var(--group2); }
+    .bg-group-3 { background: var(--group3); }
+    .bg-group-4 { background: var(--group4); }
+
+    @media (max-width: 900px) {
+      .wrap {
+        width: 98vw;
+      }
+
+      .bingo-board {
+        gap: 6px;
+      }
+
+      .card {
+        height: 95px;
+      }
+
+      .card-front {
+        font-size: clamp(14px, 1.9vw, 18px);
+        padding: 10px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .title {
+        margin-bottom: 10px;
+      }
+
+      .bingo-board {
+        gap: 5px;
+      }
+
+      .card {
+        height: 82px;
+      }
+
+      .card-front {
+        font-size: 13px;
+        padding: 8px;
+        line-height: 1.15;
+      }
+
+      .winner-btn {
+        font-size: 15px;
+        padding: 10px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">BINGO BINGO</h1>
+
+    <div class="group-mode-bar">
+      <span class="group-mode-label">Group Mode:</span>
+      <button class="mode-btn active" data-mode="3">3 Groups</button>
+      <button class="mode-btn" data-mode="4">4 Groups</button>
+    </div>
+
+    <div class="bingo-board" id="bingoBoard"></div>
+
+    <div class="bottom-actions">
+      <button class="winner-btn" id="openWinnerModal">THE WINNER IS</button>
+    </div>
+  </div>
+
+  <div class="modal" id="winnerChoiceModal">
+    <div class="modal-box">
+      <h2>Choose Winner Group</h2>
+      <div class="winner-group-options" id="winnerGroupOptions"></div>
+      <button class="close-btn" id="closeChoiceModal">Close</button>
+    </div>
+  </div>
+
+  <div class="modal" id="winnerResultModal">
+    <div class="modal-box" id="winnerResultBox">
+      <div class="confetti-wrap" id="confettiWrap"></div>
+      <h2>🎉 THE WINNER IS 🎉</h2>
+      <div class="winner-text" id="winnerText">Group 1</div>
+      <div class="winner-badge" id="winnerBadge">Congratulations!</div>
+      <button class="close-btn" id="closeResultModal">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const cardTexts = [
+      "Open the Laptop",
+      "I like big mac.",
+      "come here and cut the sandwich",
+      "Could I use your pencil?",
+      "I don’t understand.",
+      "Speaker louder, please.",
+      "It’s down the street on the right.",
+      "Please sit over there.",
+      "Could I borrow your eraser?",
+      "What are you talking about?",
+      "You go first.",
+      "Don’t stand there.",
+      "I have a question.",
+      "PLease have a seat.",
+      "Give me all of your money.",
+      "I’m hungry."
+    ];
+
+    const allGroups = [
+      { id: 1, name: "Group 1", btnClass: "group-1-btn", cardClass: "group-1", bgClass: "bg-group-1" },
+      { id: 2, name: "Group 2", btnClass: "group-2-btn", cardClass: "group-2", bgClass: "bg-group-2" },
+      { id: 3, name: "Group 3", btnClass: "group-3-btn", cardClass: "group-3", bgClass: "bg-group-3" },
+      { id: 4, name: "Group 4", btnClass: "group-4-btn", cardClass: "group-4", bgClass: "bg-group-4" }
+    ];
+
+    let groupMode = 3;
+
+    const board = document.getElementById("bingoBoard");
+    const winnerChoiceModal = document.getElementById("winnerChoiceModal");
+    const winnerResultModal = document.getElementById("winnerResultModal");
+    const openWinnerModal = document.getElementById("openWinnerModal");
+    const closeChoiceModal = document.getElementById("closeChoiceModal");
+    const closeResultModal = document.getElementById("closeResultModal");
+    const winnerText = document.getElementById("winnerText");
+    const winnerBadge = document.getElementById("winnerBadge");
+    const confettiWrap = document.getElementById("confettiWrap");
+    const winnerGroupOptions = document.getElementById("winnerGroupOptions");
+    const modeButtons = document.querySelectorAll(".mode-btn");
+
+    function getActiveGroups() {
+      return allGroups.slice(0, groupMode);
+    }
+
+    function createBoard() {
+      board.innerHTML = "";
+
+      cardTexts.forEach((text, index) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.index = index;
+        card.dataset.selectedGroup = "";
+
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-front">
+              <div class="text">${text}</div>
+            </div>
+            <div class="card-face card-back">
+              <h4>Choose one group</h4>
+              <div class="group-options"></div>
+              <div class="hint">Click outside the buttons to flip back</div>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.classList.contains("group-btn")) return;
+          card.classList.toggle("flipped");
+        });
+
+        board.appendChild(card);
+      });
+
+      renderGroupButtonsOnCards();
+      renderWinnerOptions();
+    }
+
+    function renderGroupButtonsOnCards() {
+      document.querySelectorAll(".card").forEach(card => {
+        const groupOptions = card.querySelector(".group-options");
+        const selectedGroup = Number(card.dataset.selectedGroup || 0);
+
+        groupOptions.innerHTML = getActiveGroups().map(group => `
+          <button
+            class="group-btn ${group.btnClass} ${selectedGroup === group.id ? "active" : ""}"
+            type="button"
+            data-group="${group.id}">
+            ${group.name}
+          </button>
+        `).join("");
+
+        const buttons = groupOptions.querySelectorAll(".group-btn");
+
+        buttons.forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+
+            const newGroup = Number(btn.dataset.group);
+            card.dataset.selectedGroup = newGroup;
+
+            allGroups.forEach(group => {
+              card.classList.remove(group.cardClass);
+            });
+
+            card.classList.add(`group-${newGroup}`);
+
+            buttons.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+          });
+        });
+      });
+    }
+
+    function renderWinnerOptions() {
+      winnerGroupOptions.innerHTML = getActiveGroups().map(group => `
+        <button class="group-btn ${group.btnClass} winner-choice" data-group="${group.id}">
+          ${group.name}
+        </button>
+      `).join("");
+
+      document.querySelectorAll(".winner-choice").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const groupId = Number(btn.dataset.group);
+          const group = allGroups.find(g => g.id === groupId);
+
+          winnerChoiceModal.classList.remove("show");
+          winnerResultModal.classList.add("show");
+
+          winnerText.textContent = group.name;
+          winnerBadge.textContent = `${group.name} Wins!`;
+          winnerBadge.className = `winner-badge ${group.bgClass}`;
+
+          launchConfetti();
+        });
+      });
+    }
+
+    function applyGroupMode(newMode) {
+      groupMode = newMode;
+
+      modeButtons.forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.mode) === groupMode);
+      });
+
+      document.querySelectorAll(".card").forEach(card => {
+        const selectedGroup = Number(card.dataset.selectedGroup || 0);
+
+        if (selectedGroup > groupMode) {
+          card.dataset.selectedGroup = "";
+
+          allGroups.forEach(group => {
+            card.classList.remove(group.cardClass);
+          });
+        }
+      });
+
+      renderGroupButtonsOnCards();
+      renderWinnerOptions();
+    }
+
+    function launchConfetti() {
+      confettiWrap.innerHTML = "";
+      const confettiClasses = ["bg-group-1", "bg-group-2", "bg-group-3", "bg-group-4"];
+
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("span");
+        piece.className = `confetti ${confettiClasses[i % confettiClasses.length]}`;
+        piece.style.left = Math.random() * 100 + "%";
+        piece.style.animationDelay = (Math.random() * 0.5) + "s";
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        confettiWrap.appendChild(piece);
+      }
+    }
+
+    openWinnerModal.addEventListener("click", () => {
+      winnerChoiceModal.classList.add("show");
+    });
+
+    closeChoiceModal.addEventListener("click", () => {
+      winnerChoiceModal.classList.remove("show");
+    });
+
+    closeResultModal.addEventListener("click", () => {
+      winnerResultModal.classList.remove("show");
+      confettiWrap.innerHTML = "";
+      winnerBadge.className = "winner-badge";
+    });
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyGroupMode(Number(btn.dataset.mode));
+      });
+    });
+
+    window.addEventListener("click", (e) => {
+      if (e.target === winnerChoiceModal) {
+        winnerChoiceModal.classList.remove("show");
+      }
+      if (e.target === winnerResultModal) {
+        winnerResultModal.classList.remove("show");
+        confettiWrap.innerHTML = "";
+      }
+    });
+
+    createBoard();
+    applyGroupMode(3);
+  </script>
+</body>
+</html>
